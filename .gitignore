@@ -1,0 +1,7 @@
+node_modules/
+dist/
+apps/renderer/build/
+.vite/
+apps/api/renders/*.mp4
+apps/api/renders/.gitkeep
+*.tsbuildinfo
