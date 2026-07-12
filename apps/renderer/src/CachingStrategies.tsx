@@ -1,0 +1,17 @@
+import React from 'react';
+import {AbsoluteFill} from 'remotion';
+import type {TitleProps} from '@tech-animations/shared';
+import {GridOverview,IntroOverlay,Scene,tokens} from './visual';
+
+type MiniStep={from:'app'|'cache'|'db';to:'app'|'cache'|'db';label:string;dashed?:boolean};
+const positions={app:[58,83],cache:[186,50],db:[314,87]} as const;
+const MiniStrategy:React.FC<{accent:string;steps:MiniStep[]}>=({accent,steps})=><svg width="100%" height="100%" viewBox="0 0 372 160"><defs><marker id={`mini-${accent.slice(1)}`} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill={accent}/></marker></defs>{steps.map((step,index)=>{const [x1,y1]=positions[step.from],[x2,y2]=positions[step.to],bend=(index%2===0?-1:1)*12;return <g key={`${step.from}-${step.to}-${index}`}><path d={`M ${x1} ${y1+index*3} Q ${(x1+x2)/2} ${(y1+y2)/2+bend} ${x2} ${y2+index*3}`} fill="none" stroke={accent} strokeWidth="3" strokeDasharray={step.dashed?'7 6':undefined} markerEnd={`url(#mini-${accent.slice(1)})`}/><circle cx={(x1+x2)/2} cy={(y1+y2)/2+bend} r="11" fill="#071018" stroke={accent}/><text x={(x1+x2)/2} y={(y1+y2)/2+bend+5} textAnchor="middle" fill={accent} fontSize="13" fontWeight="800">{index+1}</text></g>})}{Object.entries(positions).map(([key,[x,y]])=><g key={key}><rect x={x-38} y={y-21} width="76" height="42" rx="9" fill="#111f2c" stroke={accent} strokeWidth="2"/><text x={x} y={y+6} textAnchor="middle" fill="#f4f8fb" fontSize="15" fontWeight="700">{key.toUpperCase()}</text></g>)}</svg>;
+
+const strategies=[
+  {title:'1. Read-Through',badge:'READ',accent:tokens.color.blue,caption:'1 App→Cache · 2 Cache→DB · 3 DB→Cache · 4 Cache→App',steps:[{from:'app',to:'cache',label:'read'},{from:'cache',to:'db',label:'miss'},{from:'db',to:'cache',label:'data'},{from:'cache',to:'app',label:'data'}] as MiniStep[]},
+  {title:'2. Write-Through',badge:'WRITE',accent:tokens.color.purple,caption:'1 App→Cache · 2 Cache→DB (sync) · 3 ACK',steps:[{from:'app',to:'cache',label:'write'},{from:'cache',to:'db',label:'sync'},{from:'cache',to:'app',label:'ack'}] as MiniStep[]},
+  {title:'3. Cache-Aside',badge:'READ',accent:tokens.color.green,caption:'App owns miss handling, DB read, and cache population.',steps:[{from:'app',to:'cache',label:'read'},{from:'cache',to:'app',label:'miss'},{from:'app',to:'db',label:'read'},{from:'db',to:'app',label:'data'},{from:'app',to:'cache',label:'fill'}] as MiniStep[]},
+  {title:'4. Write-Around',badge:'WRITE',accent:tokens.color.amber,caption:'1 bypass write · 2–6 miss, DB read, and cache fill.',steps:[{from:'app',to:'db',label:'write'},{from:'app',to:'cache',label:'read'},{from:'cache',to:'app',label:'miss'},{from:'app',to:'db',label:'read'},{from:'db',to:'app',label:'data'},{from:'app',to:'cache',label:'fill'}] as MiniStep[]},
+  {title:'5. Write-Back',badge:'WRITE',accent:tokens.color.red,caption:'1 Cache write · 2 fast ACK · 3 asynchronous persistence.',steps:[{from:'app',to:'cache',label:'write'},{from:'cache',to:'app',label:'ack'},{from:'cache',to:'db',label:'async',dashed:true}] as MiniStep[]},
+];
+export const CachingStrategies:React.FC<TitleProps>=({title})=><AbsoluteFill><Scene title={title} eyebrow="Pattern catalogue"><GridOverview columns={3} items={strategies.map(strategy=>({...strategy,content:<MiniStrategy accent={strategy.accent} steps={strategy.steps}/>}))}/><IntroOverlay title={title} subtitle="Five read and write paths compared" duration={24}/></Scene></AbsoluteFill>;
