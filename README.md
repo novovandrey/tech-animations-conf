@@ -1,94 +1,160 @@
-# Tech Animations MVP
+# TechViz Studio
 
-Tech Animations MVP generates small, slide-ready technical animation assets for software engineering talks, meetups, architecture reviews, and teaching. It is intentionally focused on proving one end-to-end flow: configure an animation, render it locally, and open the resulting MP4.
+TechViz Studio is a reusable technical-visualization MVP for conference talks, internal architecture presentations, programming courses, and algorithm walkthroughs. It generates self-contained presentation assets rather than editing complete slide decks.
 
-## Supported Template
+Preview, MP4 video, and PNG slide sequences all use the same registered Remotion compositions and semantic step definitions.
 
-`Cache-Aside Pattern` is the only template in this MVP. The 10-second, 1920x1080 animation shows:
+## Supported templates
 
-1. Client request to the application.
-2. Cache lookup.
-3. Cache miss.
-4. Database read.
-5. Database response.
-6. Cache write.
-7. Application response to the client.
+- **Cache-Aside** — seven-step request, miss, database read, population, and response flow.
+- **Caching Strategies Overview** — Read-Through, Write-Through, Cache-Aside, Write-Around, and Write-Back cards.
+- **Infrastructure Comparison** — Load Balancer, Reverse Proxy, and API Gateway sections with fan-out.
+- **Tower of Hanoi** — configurable 1–5 disc walkthrough with synchronized source-code highlighting.
+- **Graph Algorithms** — a data-driven ten-card overview demonstrating the grid layout.
 
-The labels, title, and step-number display are configurable in the web UI and passed to the Remotion composition as render props.
+## Output formats
+
+- H.264 MP4 at 1920×1080 and 30 fps.
+- A ZIP containing numbered 1920×1080 PNG files and `manifest.json`.
+
+GIF, SVG, WebM, PDF, PPTX, and Google Slides export are not implemented.
 
 ## Requirements
 
-- Node.js 18 or later
-- pnpm 9 or later
-- A local Chromium-compatible browser available to Remotion. Remotion downloads or manages its rendering browser when needed.
+- Node.js 18 or later.
+- pnpm 9 or later.
+- A Chromium-compatible rendering browser available to Remotion.
 
-## Run Locally
-
-Install dependencies from the repository root:
+## Local setup
 
 ```bash
-pnpm install
-```
-
-Start the web app and API together:
-
-```bash
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://localhost:5173`. The Express API runs at `http://localhost:3001`.
+Open `http://localhost:5173`. The Express API uses `http://localhost:3001`.
 
-To run each service separately:
+Individual services and Remotion Studio:
 
 ```bash
 pnpm --filter web dev
 pnpm --filter api dev
-```
-
-The optional Remotion Studio is useful for inspecting the composition directly:
-
-```bash
 pnpm --filter renderer studio
 ```
 
 ## Rendering
 
-Use the web form to edit the cache-aside labels and select **Render MP4**. The UI posts the configuration to `POST /api/render`. The API bundles the Remotion project, renders the `CacheAside` composition synchronously as H.264 MP4, and returns a link such as:
+The web editor provides template-specific fields, a real Remotion Player preview, and output controls. Select **Video** for MP4 or **Slides** for a PNG sequence.
+
+The unified API endpoint is:
 
 ```text
-/renders/cache-aside-1710000000000.mp4
+POST /api/render
 ```
 
-Rendered files are stored locally in `apps/api/renders/` and served by Express at `/renders/*`. The first render can take longer because Remotion needs to bundle the composition and prepare its rendering browser.
+Video request:
 
-The API also exposes a health check:
+```json
+{
+  "templateId": "cache-aside",
+  "props": {"title": "Cache-Aside Pattern", "showStepNumbers": true},
+  "output": {"type": "video", "width": 1920, "height": 1080, "fps": 30}
+}
+```
+
+Automatic slide request:
+
+```json
+{
+  "templateId": "cache-aside",
+  "props": {"title": "Cache-Aside Pattern"},
+  "output": {
+    "type": "slides",
+    "width": 1920,
+    "height": 1080,
+    "slideMode": "automatic",
+    "includeTitleSlide": true,
+    "includeSummarySlide": true
+  }
+}
+```
+
+Manual mode uses semantic IDs, not frame numbers:
+
+```json
+{
+  "templateId": "cache-aside",
+  "props": {},
+  "output": {
+    "type": "slides",
+    "width": 1920,
+    "height": 1080,
+    "slideMode": "manual",
+    "selectedStepIds": ["cache-lookup", "cache-miss", "client-response"],
+    "includeTitleSlide": false,
+    "includeSummarySlide": true
+  }
+}
+```
+
+Manual selections are validated and emitted in template-definition order. Automatic mode captures the final stable frame of every meaningful step, removes consecutive duplicate states, and optionally adds title and summary slides.
+
+Other endpoints:
+
+```text
+GET /api/health
+GET /api/templates
+```
+
+## Output structure
+
+Generated files are unique and stored locally:
+
+```text
+apps/api/renders/<template>-<timestamp>-<id>/
+  output.mp4
+
+apps/api/renders/<template>-<timestamp>-<id>/
+  slides.zip
+  slides/
+    001-title.png
+    002-client-request.png
+    manifest.json
+```
+
+Previous output is not overwritten. Automatic cleanup is not implemented.
+
+## Development checks
 
 ```bash
-curl http://localhost:3001/api/health
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm render:smoke
 ```
 
-## Project Structure
+The smoke script renders Cache-Aside video and slides, verifies the MP4 and ZIP exist, validates manifest count, and checks every PNG is 1920×1080.
+
+## Project structure
 
 ```text
 apps/
-  api/        Express API, validation, local MP4 rendering and static files
-  renderer/   Remotion composition for the Cache-Aside Pattern
-  web/        Vite + React configuration form and static preview
+  api/        Express API, validation, direct MP4/still rendering, ZIP output
+  renderer/   Remotion compositions and reusable visual system
+  web/        Template gallery, editor, output controls, Remotion Player
 packages/
-  shared/     Animation prop type and defaults used by all apps
+  shared/     Registry, schemas, semantic steps, slide selection, algorithms
+docs/
+  current-state-audit.md
+  visual-system.md
+  implementation-report.md
 ```
 
-## Verification
+## Known limitations
 
-```bash
-pnpm typecheck
-pnpm build
-```
-
-## Known Limitations
-
-- Only the Cache-Aside Pattern template is available.
-- Rendering is synchronous, so the request remains open while the MP4 is generated.
-- The web UI has a static diagram preview rather than a live Remotion player.
-- Rendered files are local and are not persisted to cloud storage.
-- GIF export, authentication, projects, timelines, narration, and presentation/deck generation are deliberately out of scope.
+- Rendering is synchronous and local.
+- Template editor forms are intentionally template-specific.
+- Static overview templates use a single semantic overview step.
+- Syntax highlighting is deliberately lightweight.
+- There is no authentication, persistence database, queue, cloud storage, collaboration, AI generation, timeline editor, or presentation-file export.

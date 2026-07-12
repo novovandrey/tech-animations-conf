@@ -6,21 +6,31 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src scripts --max-warnings=0",
+    "test": "vitest run",
+    "render:smoke": "tsx scripts/render-smoke.ts"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.293",
     "@remotion/renderer": "^4.0.293",
     "@tech-animations/shared": "workspace:*",
+    "archiver": "^7.0.1",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "zod": "4.3.6"
   },
   "devDependencies": {
+    "@types/adm-zip": "^0.5.7",
+    "@types/archiver": "^6.0.3",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
+    "adm-zip": "^0.5.16",
+    "pngjs": "^7.0.0",
+    "@types/pngjs": "^6.0.5",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.4"
   }
 }
