@@ -2,10 +2,16 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import {PNG} from 'pngjs';
-import {renderRequestSchema} from '@tech-animations/shared';
+import {createCacheAsideDocument,renderRequestSchema} from '@tech-animations/shared';
 import {executeRender,apiDirectory} from '../src/render';
 
-const base={templateId:'cache-aside',props:{title:'Cache-Aside Smoke Test'}};
+const document=createCacheAsideDocument({title:'Edited Cache-Aside Smoke Test'});
+document.elements.find(item=>item.id==='cache')!.x=1380;
+document.elements.find(item=>item.id==='database')!.y=720;
+const manual=document.connections.find(item=>item.id==='app-db-read')!;
+manual.routing='manual';manual.controlPoints=[{x:1040,y:700},{x:1260,y:750}];
+const response=document.steps.pop()!;response.dependsOn=['database-response'];document.steps.splice(5,0,response);
+const base={document};
 const video=await executeRender(renderRequestSchema.parse({...base,output:{type:'video',width:1920,height:1080,fps:30}}));
 if(video.outputType!=='video')throw new Error('Expected MP4 response');
 await readFile(path.resolve(apiDirectory,video.fileUrl.replace(/^\/renders\//,'renders/')));

@@ -2,7 +2,19 @@
 
 TechViz Studio is a reusable technical-visualization MVP for conference talks, internal architecture presentations, programming courses, and algorithm walkthroughs. It generates self-contained presentation assets rather than editing complete slide decks.
 
-Preview, MP4 video, and PNG slide sequences all use the same registered Remotion compositions and semantic step definitions.
+Preview, MP4 video, and PNG slide sequences can all use the same versioned `VisualizationDocument`, including edited geometry, connection routes, and semantic step order.
+
+## Universal scene and timeline editor
+
+Run `pnpm dev` and open `http://localhost:5173`. Choose **Layout**, **Timeline**, or **Preview** from the top bar.
+
+- In Layout mode, click or Ctrl/Cmd-click figures to select them. Drag to move, use the lower-right handle to resize, drag an empty area for marquee selection, and use the canvas toolbar to align or distribute multiple figures. Grid snapping, zoom, locking, z-order, duplication, deletion, undo, and redo are available in the surrounding panels.
+- Click a connection to edit ports, routing, direction, operation label, and line style. **Add control point** changes it to a manual route; drag the visible point to correct the path, or reset it to automatic curved routing.
+- In Timeline mode, drag step cards to reorder them. Select a step to edit metadata, dependencies, slide capture, and reusable effects. Steps may be added, duplicated, or removed. Preview/play controls start at the selected semantic step.
+- **Save** persists the current document to local storage. **Export JSON** downloads the versioned document, and **Import JSON** validates and loads it.
+- Choose MP4 or PNG slides in the bottom render bar and select **Render edited document**. Blocking validation errors are shown in the inspector and disable production rendering.
+
+The editor architecture and current limitations are described in [`docs/editor-architecture.md`](docs/editor-architecture.md).
 
 ## Supported templates
 
@@ -44,7 +56,7 @@ pnpm --filter renderer studio
 
 ## Rendering
 
-The web editor provides template-specific fields, a real Remotion Player preview, and output controls. Select **Video** for MP4 or **Slides** for a PNG sequence.
+The web editor provides a shared scene canvas, universal semantic timeline, real Remotion Player preview, and output controls. Select **MP4** or **PNG slides** in the render bar.
 
 The unified API endpoint is:
 
@@ -61,6 +73,17 @@ Video request:
   "output": {"type": "video", "width": 1920, "height": 1080, "fps": 30}
 }
 ```
+
+An edited document can be sent instead of `templateId` and `props`:
+
+```json
+{
+  "document": {"version": 1, "templateId": "cache-aside", "canvas": {}, "elements": [], "connections": [], "steps": [], "export": {}, "timing": {}},
+  "output": {"type": "video", "width": 1920, "height": 1080, "fps": 30}
+}
+```
+
+The abbreviated document above illustrates the envelope only; import/export from the editor produces the complete validated shape.
 
 Automatic slide request:
 
@@ -154,7 +177,7 @@ docs/
 ## Known limitations
 
 - Rendering is synchronous and local.
-- Template editor forms are intentionally template-specific.
+- Non-Cache-Aside specialized templates currently use minimal editable overview documents; their legacy specialized compositions remain available through template-ID requests.
 - Static overview templates use a single semantic overview step.
 - Syntax highlighting is deliberately lightweight.
-- There is no authentication, persistence database, queue, cloud storage, collaboration, AI generation, timeline editor, or presentation-file export.
+- There is no authentication, persistence database, queue, cloud storage, collaboration, AI generation, visual keyframe editor, or presentation-file export.

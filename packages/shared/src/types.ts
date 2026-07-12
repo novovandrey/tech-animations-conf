@@ -1,4 +1,5 @@
 import type {z} from 'zod';
+import type {VisualizationDocument} from './document';
 
 export type CodeHighlight = {startLine: number; endLine?: number};
 
@@ -34,6 +35,7 @@ export type TemplateDefinition = TemplatePublicMetadata & {
   buildSteps: (props: Record<string, unknown>) => VisualizationStep[];
   introDurationInFrames: number;
   finalHoldInFrames: number;
+  createDefaultDocument: (props: Record<string, unknown>) => VisualizationDocument;
 };
 
 export type SlideCandidate = {
